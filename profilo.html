@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpersonal Perception Study</title>
+<!--
+  STUDY 6 (Florida) - Study 1 of the session: profile, pairing, partner rating.
+  Separate from the Study 5 files (gioco-a / gioco-b / segnale / figura): nothing here is shared with them.
+
+  URL parameters
+    mode=profile   (default) profile -> identity card -> pairing -> 20 s matching -> partner card + rating -> done
+    mode=feedback  feedback screen shown after Cyberball
+      cond=boost   positive rating (mean 8/10) + one positive comment
+      cond=control no rating, neutral screen of the same length
+    fast=1         shortens every timer (for testing only)
+    debug=1        shows the data sent to the questionnaire
+
+  Data: when a part is finished the page sends window.parent.postMessage({source:"s6", ...}).
+  It also sends {source:"s6", type:"height", h} so the questionnaire can size the iframe.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #f1f2ee;
+    --surface: #ffffff;
+    --step: #e6e8e2;
+    --ink: #18211f;
+    --ink-2: #4b5653;
+    --accent: #0d5c55;
+    --accent-press: #0a4a44;
+    --accent-soft: #d9e9e5;
+    --warn: #8a4b0f;
+    --radius: 10px;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --font-ui: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 17px/1.55 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px clamp(20px, 4vw, 40px);
+    background: var(--surface);
+  }
+  .wordmark { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+  .wordmark span { color: var(--ink-2); font-weight: 400; }
+  .progress { width: 140px; height: 6px; border-radius: 3px; background: var(--step); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 240ms var(--ease-out); }
+
+  main { max-width: 760px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 40px) 64px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: enter 220ms var(--ease-out) both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  h1:focus { outline: none; }
+  h1 {
+    font: 400 clamp(36px, 5.2vw, 52px)/1.02 var(--font-display);
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+  .lead { font-size: 18px; max-width: 58ch; margin-bottom: 36px; }
+  p + p { margin-top: 12px; }
+
+  .field { margin-bottom: 36px; }
+  .label { display: block; font-weight: 600; font-size: 18px; margin-bottom: 4px; }
+  .hint { color: var(--ink-2); font-size: 15px; margin-bottom: 12px; }
+  input[type=text], textarea {
+    width: 100%; font: inherit; color: var(--ink);
+    background: var(--surface); border: 1.5px solid #c9cdc5; border-radius: var(--radius);
+    padding: 12px 14px;
+    transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+  input[type=text] { max-width: 360px; }
+  textarea { min-height: 200px; resize: vertical; line-height: 1.55; }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .counter { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+  .meter { flex: 0 0 160px; height: 6px; border-radius: 3px; background: var(--step); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 100%; background: var(--warn); transform-origin: left; transform: scaleX(0); transition: transform 160ms var(--ease-out), background-color 160ms ease-out; }
+  .counter.ok .meter i { background: var(--accent); }
+  .counter.ok { color: var(--accent); }
+
+  .avatars { display: grid; grid-template-columns: repeat(4, minmax(0, 92px)); gap: 10px; }
+  .avatars label {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1;
+    background: var(--surface); border-radius: var(--radius); cursor: pointer;
+    color: var(--ink);
+    transition: background-color 140ms ease-out, color 140ms ease-out, transform 120ms ease-out;
+  }
+  .avatars input { position: absolute; opacity: 0; pointer-events: none; }
+  .avatars svg { width: 42px; height: 42px; }
+  .avatars label:active { transform: scale(0.96); }
+  .avatars input:checked + svg { color: #fff; }
+  .avatars label:has(input:checked) { background: var(--accent); color: #fff; }
+  .avatars label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .avatars label:hover:not(:has(input:checked)) { background: var(--accent-soft); }
+  }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .btn {
+    font: 600 16px/1 var(--font-ui); border: 0; cursor: pointer;
+    padding: 16px 26px; border-radius: 999px;
+    background: var(--accent); color: #fff;
+    transition: background-color 140ms ease-out, transform 120ms ease-out, opacity 140ms ease-out;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--accent); }
+  .btn[disabled] { opacity: 0.38; cursor: not-allowed; transform: none; }
+  .btn.quiet { background: var(--step); color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not([disabled]):hover { background: var(--accent-press); }
+    .btn.quiet:not([disabled]):hover { background: #d9dcd5; }
+  }
+  .why { font-size: 15px; color: var(--ink-2); }
+
+  /* Profile card */
+  .card { background: var(--surface); border-radius: 14px; padding: 26px 28px 28px; max-width: 600px; }
+  .card-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .badge { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+  .badge svg { width: 34px; height: 34px; }
+  .badge.partner { background: #2f3b38; }
+  .card-name { font: 400 32px/1 var(--font-display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .card-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+  .spacer { height: 32px; }
+
+  /* Matching */
+  .match { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; max-width: 520px; margin: 40px 0 28px; }
+  .slot { width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; background: var(--step); color: #fff; }
+  .slot svg { width: 44px; height: 44px; }
+  .slot.me { background: var(--accent); }
+  .slot.them { transition: background-color 220ms ease-out; }
+  .slot.them svg { opacity: 0; transform: scale(0.94); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
+  .slot.them.found { background: #2f3b38; }
+  .slot.them.found svg { opacity: 1; transform: none; }
+  .link { height: 6px; border-radius: 3px; background: var(--step); overflow: hidden; }
+  .link i { display: block; height: 100%; width: 34%; background: var(--accent); border-radius: 3px; animation: travel 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+  .link.done i { width: 100%; animation: none; transform: none; }
+  @keyframes travel { from { transform: translateX(0); } to { transform: translateX(194%); } }
+  .status { font-size: 20px; font-weight: 500; min-height: 32px; }
+  .status-sub { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
+
+  /* Rating */
+  .scale { margin-top: 28px; max-width: 680px; }
+  .scale-ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); margin: 0 0 6px; padding-left: 0; }
+  fieldset { border: 0; padding: 14px 0 16px; }
+  fieldset + fieldset { border-top: 0; }
+  fieldset.alt { background: transparent; }
+  legend { font-weight: 600; font-size: 17px; padding: 0; margin-bottom: 8px; }
+  .dots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .dots label { position: relative; display: grid; place-items: center; height: 46px; border-radius: 8px; background: var(--surface); cursor: pointer; font-weight: 600; font-size: 15px; color: var(--ink); transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
+  .dots input { position: absolute; opacity: 0; pointer-events: none; }
+  .dots label:active { transform: scale(0.95); }
+  .dots label:has(input:checked) { background: var(--accent); color: #fff; }
+  .dots label:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .dots label:hover:not(:has(input:checked)) { background: var(--accent-soft); }
+  }
+  .ends-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+
+  /* Feedback */
+  .rows { margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 16px; padding: 10px 0; }
+  .row-name { font-weight: 500; }
+  .row-bar { height: 10px; border-radius: 5px; background: var(--step); overflow: hidden; }
+  .row-bar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 280ms var(--ease-out); }
+  .row-val { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .quote { margin-top: 20px; padding: 18px 20px; background: var(--ground); border-radius: var(--radius); font-size: 18px; }
+  .quote small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+
+  .note { margin-top: 28px; font-size: 16px; }
+  .note.hidden { visibility: hidden; }
+  pre.debug { margin-top: 32px; padding: 16px; background: #fff; border-radius: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .progress { width: 72px; }
+    .wordmark span { display: none; }
+    .avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .dots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .row { grid-template-columns: 110px 1fr 44px; gap: 10px; }
+    .card { padding: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen.active { animation: fade 160ms ease-out both; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .link i { animation: none; width: 100%; opacity: 0.5; }
+    .slot.them svg, .row-bar i, .progress i, .meter i { transition-duration: 1ms; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="wordmark">Interpersonal Perception Study <span id="partLabel">· Part 1</span></div>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+</div>
+
+<main>
+  <!-- PROFILE -->
+  <section class="screen" id="s-profile" aria-labelledby="h-profile">
+    <h1 id="h-profile">Create your profile</h1>
+    <p class="lead">Your profile will be sent to the participant you are paired with, who will read it and rate it. Please do not use your real name.</p>
+
+    <div class="field">
+      <label class="label" for="nick">Choose a nickname</label>
+      <p class="hint">2 to 20 characters.</p>
+      <input type="text" id="nick" maxlength="20" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="field" role="radiogroup" aria-labelledby="lab-av">
+      <span class="label" id="lab-av">Choose a profile picture</span>
+      <p class="hint">Pick the one you like best.</p>
+      <div class="avatars" id="avatars"></div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="about">Tell us a bit about yourself</label>
+      <p class="hint">What are your dreams, your ambitions and your life goals? What are you passionate about? What are your hobbies? Please write at least 400 characters.</p>
+      <textarea id="about" aria-describedby="countText"></textarea>
+      <div class="counter" id="counter">
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <span id="countText" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="b-create" disabled>Create my profile</button>
+      <span class="why" id="whyDisabled"></span>
+    </div>
+  </section>
+
+  <!-- IDENTITY CARD -->
+  <section class="screen" id="s-card" aria-labelledby="h-card">
+    <h1 id="h-card">This is your profile</h1>
+    <p class="lead">This is what the other participant will see. You can still change it.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="badge" id="myBadge"></div>
+        <div class="card-name" id="myName"></div>
+      </div>
+      <p class="card-text" id="myText"></p>
+    </div>
+    <div class="spacer"></div>
+    <div class="actions">
+      <button class="btn" id="b-card-ok">Continue</button>
+      <button class="btn quiet" id="b-edit">Edit my profile</button>
+    </div>
+  </section>
+
+  <!-- PAIRING INSTRUCTIONS -->
+  <section class="screen" id="s-instr" aria-labelledby="h-instr">
+    <h1 id="h-instr">Pairing with another participant</h1>
+    <p class="lead">Click the button below to be paired with another participant and send them your profile.</p>
+    <p>Once you are paired, you will receive their profile and you will be asked to rate them on a few social dimensions. They will rate you in the same way, based on the information in your profile.</p>
+    <p>Both of you will receive the other person's rating, in a completely anonymous form.</p>
+    <div class="spacer"></div>
+    <div class="actions"><button class="btn" id="b-pair">Find a participant</button></div>
+  </section>
+
+  <!-- MATCHING -->
+  <section class="screen" id="s-match" aria-labelledby="h-match">
+    <h1 id="h-match">Pairing</h1>
+    <div class="match" aria-hidden="true">
+      <div class="slot me" id="slotMe"></div>
+      <div class="link" id="link"><i></i></div>
+      <div class="slot them" id="slotThem"></div>
+    </div>
+    <p class="status" id="status" aria-live="polite">Looking for another participant…</p>
+    <p class="status-sub" id="statusSub">This usually takes less than a minute. Please keep this page open.</p>
+  </section>
+
+  <!-- PARTNER + RATING -->
+  <section class="screen" id="s-rate" aria-labelledby="h-rate">
+    <h1 id="h-rate">You have been paired</h1>
+    <p class="lead">Here is the profile of the participant you were paired with. Please read it and rate it below.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="badge partner" id="pBadge"></div>
+        <div class="card-name" id="pName"></div>
+      </div>
+      <p class="card-text" id="pText"></p>
+    </div>
+
+    <div class="scale" id="scale">
+      <p class="label" style="margin-top:8px">How much do you think the person who wrote this profile is…</p>
+      <p class="hint">From 1 (not at all) to 10 (extremely).</p>
+    </div>
+
+    <div class="field" style="margin-top:28px">
+      <label class="label" for="comment">Would you like to leave a comment?</label>
+      <p class="hint">Optional.</p>
+      <textarea id="comment" style="min-height:110px"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="b-rate" disabled>Send my rating</button>
+      <span class="why" id="whyRate"></span>
+    </div>
+    <p class="note">You will receive the other participant's rating of your profile after the next activity, and they will receive yours. All information remains anonymous.</p>
+  </section>
+
+  <!-- DONE (profile mode) -->
+  <section class="screen" id="s-done" aria-labelledby="h-done">
+    <h1 id="h-done">Thank you</h1>
+    <p class="lead">Your rating has been sent. Click <b>Next</b> below to continue.</p>
+  </section>
+
+  <!-- FEEDBACK: loading -->
+  <section class="screen" id="s-fload" aria-labelledby="h-fload">
+    <h1 id="h-fload">Your profile</h1>
+    <div class="match" aria-hidden="true" style="grid-template-columns: 1fr; max-width: 360px">
+      <div class="link"><i></i></div>
+    </div>
+    <p class="status" aria-live="polite">Checking for the rating of your profile…</p>
+  </section>
+
+  <!-- FEEDBACK: boost -->
+  <section class="screen" id="s-boost" aria-labelledby="h-boost">
+    <h1 id="h-boost">Your profile has been rated</h1>
+    <p class="lead">Here is how the participant you were paired with rated you.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="badge partner" id="fBadge"></div>
+        <div class="card-name" id="fName"></div>
+      </div>
+      <div class="rows" id="rows"></div>
+      <div class="quote"><span id="fComment"></span><small id="fFrom"></small></div>
+    </div>
+    <p class="note hidden" id="boostNote">Click <b>Next</b> below to continue.</p>
+  </section>
+
+  <!-- FEEDBACK: control -->
+  <section class="screen" id="s-control" aria-labelledby="h-control">
+    <h1 id="h-control">Thank you</h1>
+    <p class="lead">The rating of your profile will be available at the end of the session.</p>
+    <p class="note hidden" id="controlNote">Click <b>Next</b> below to continue.</p>
+  </section>
+
+  <pre class="debug" id="debug" hidden></pre>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- parameters ---------- */
+  var q = new URLSearchParams(location.search);
+  var MODE = q.get("mode") === "feedback" ? "feedback" : "profile";
+  var COND = q.get("cond") === "control" ? "control" : "boost";
+  var FAST = q.get("fast") === "1";
+  var DEBUG = q.get("debug") === "1";
+  var T = function (ms) { return FAST ? Math.round(ms / 10) : ms; };
+
+  /* ---------- drawn profile pictures (no emoji: they look different on every computer) ---------- */
+  var ICONS = {
+    mountain: '<path d="M2.5 19.5 9.5 7.5l3.6 6 2.4-3.7 6 9.7z"/><path d="m7.7 10.6 1.8 1.4 1.6-1.6"/>',
+    guitar:   '<path d="m13.2 10.8 6.6-6.6"/><path d="m18.2 2.6 3.2 3.2"/><path d="M11.5 9.6c-1.6-1-3.9-.6-5.3.9-1 1-1.2 2.2-.9 3.1-1.5.4-2.6 1.9-2.6 3.6 0 2.2 1.8 4 4 4 1.7 0 3.2-1.1 3.6-2.6.9.3 2.1.1 3.1-.9 1.5-1.4 1.9-3.7.9-5.3"/><circle cx="8.6" cy="15.4" r="1.4"/>',
+    books:    '<path d="M3.5 4.5h4v15h-4z"/><path d="M9.5 4.5h4v15h-4z"/><path d="m15.2 5.6 3.4-.9 3.4 13.9-3.4.9z"/>',
+    paw:      '<ellipse cx="7" cy="9" rx="1.9" ry="2.4"/><ellipse cx="11" cy="6" rx="1.9" ry="2.4"/><ellipse cx="15.4" cy="6.6" rx="1.9" ry="2.4"/><ellipse cx="18.6" cy="10.4" rx="1.8" ry="2.2"/><path d="M12.4 11.6c-2.6 0-5.4 3.4-5.4 5.9 0 1.6 1.2 2.6 2.7 2.6 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.7-1 2.7-2.6 0-2.5-2.8-5.9-5.4-5.9z"/>',
+    compass:  '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
+    coffee:   '<path d="M4 9.5h11.5v4.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M15.5 10.5h1.7a2.4 2.4 0 0 1 0 4.8h-1.7"/><path d="M8 3.5c-.9 1 .9 2 0 3.2"/><path d="M11.5 3.5c-.9 1 .9 2 0 3.2"/>',
+    bicycle:  '<circle cx="5.8" cy="15.8" r="3.6"/><circle cx="18.2" cy="15.8" r="3.6"/><path d="m5.8 15.8 4-7h5.6l2.8 7"/><path d="M9.8 8.8 8.4 5.8H6.5"/><path d="m15.4 8.8-1-2.6h2.4"/><path d="m9.8 8.8 2.6 7"/>',
+    sun:      '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>'
+  };
+  var ICON_NAMES = { mountain: "Mountain", guitar: "Guitar", books: "Books", paw: "Paw", compass: "Compass", coffee: "Coffee", bicycle: "Bicycle", sun: "Sun" };
+  function svg(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>";
+  }
+
+  /* ---------- fictitious partner (see procedure draft) ---------- */
+  var PARTNER = {
+    nick: "jordan_k",
+    text: "Hi! I'm in my early twenties and I'm studying business, but what I really want is to start something of my own one day, maybe a small coffee place that also works as a space for local artists. I love cooking for friends, hiking on weekends when the weather is good, and I've been trying to learn the guitar for about a year (still pretty bad at it). My big goal right now is to finish school and travel to Japan before I start working full time."
+  };
+  var DIMENSIONS = ["Charming", "Charismatic", "Trustworthy", "Interesting", "Stimulating"];
+  var COMMENTS = [
+    "You come across as someone who knows what they want. Impressive goals.",
+    "Really interesting profile. You seem motivated and genuine.",
+    "Your ambitions sound well thought out. I'm sure you'll get there.",
+    "You seem like a passionate and capable person. Nice profile!"
+  ];
+  var MIN_CHARS = 400;
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  var t0 = performance.now();
+  var startedIso = new Date().toISOString();
+  var marks = {};
+  function mark(name) { marks[name] = Math.round(performance.now() - t0); }
+  var current = null;
+  var PROGRESS = { "s-profile": 0.2, "s-card": 0.4, "s-instr": 0.55, "s-match": 0.7, "s-rate": 0.85, "s-done": 1, "s-fload": 0.3, "s-boost": 1, "s-control": 1 };
+
+  function show(id) {
+    if (current) { $(current).classList.remove("active"); }
+    current = id;
+    var el = $(id);
+    el.classList.add("active");
+    $("progress").style.transform = "scaleX(" + (PROGRESS[id] || 0) + ")";
+    mark("show_" + id);
+    window.scrollTo(0, 0);
+    var h = el.querySelector("h1");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    sendHeight();
+  }
+
+  function post(msg) {
+    msg.source = "s6";
+    try { window.parent.postMessage(msg, "*"); } catch (e) {}
+    if (DEBUG) { var d = $("debug"); d.hidden = false; d.textContent = JSON.stringify(msg, null, 2); sendHeight(); }
+  }
+  function sendHeight() {
+    requestAnimationFrame(function () {
+      var h = Math.ceil(document.documentElement.scrollHeight);
+      try { window.parent.postMessage({ source: "s6", type: "height", h: h }, "*"); } catch (e) {}
+    });
+  }
+  window.addEventListener("resize", sendHeight);
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* ======================================================================
+     MODE: PROFILE
+     ====================================================================== */
+  function runProfile() {
+    $("partLabel").textContent = "· Part 1";
+    var state = { avatar: null, edits: 0 };
+
+    // avatar picker
+    var box = $("avatars");
+    Object.keys(ICONS).forEach(function (name) {
+      var lab = document.createElement("label");
+      lab.title = ICON_NAMES[name];
+      lab.innerHTML = '<input type="radio" name="avatar" value="' + name + '" aria-label="' + ICON_NAMES[name] + '">' + svg(name);
+      box.appendChild(lab);
+    });
+    box.addEventListener("change", function (e) { state.avatar = e.target.value; validate(); });
+
+    var nick = $("nick"), about = $("about");
+    function chars() { return about.value.trim().length; }
+    function validate() {
+      var n = chars();
+      var left = Math.max(0, MIN_CHARS - n);
+      $("meter").style.transform = "scaleX(" + Math.min(1, n / MIN_CHARS) + ")";
+      $("counter").classList.toggle("ok", left === 0);
+      $("countText").textContent = left === 0 ? n + " characters. Thank you." : n + " of " + MIN_CHARS + " characters. " + left + " more to go.";
+      var missing = [];
+      if (nick.value.trim().length < 2) missing.push("a nickname");
+      if (!state.avatar) missing.push("a profile picture");
+      if (left > 0) missing.push("at least 400 characters about yourself");
+      $("b-create").disabled = missing.length > 0;
+      $("whyDisabled").textContent = missing.length ? "Still needed: " + missing.join(", ") + "." : "";
+    }
+    nick.addEventListener("input", validate);
+    about.addEventListener("input", validate);
+    about.addEventListener("paste", function () { state.pasted = true; });
+    validate();
+
+    $("b-create").addEventListener("click", function () {
+      if ($("b-create").disabled) return;
+      mark("profile_created");
+      $("myBadge").innerHTML = svg(state.avatar);
+      $("myName").textContent = nick.value.trim();
+      $("myText").textContent = about.value.trim();
+      show("s-card");
+    });
+    $("b-edit").addEventListener("click", function () { state.edits++; show("s-profile"); });
+    $("b-card-ok").addEventListener("click", function () { show("s-instr"); });
+    $("b-pair").addEventListener("click", function () { startMatching(); });
+
+    // partner picture: compass, unless the participant chose it
+    var partnerAvatar = "compass";
+
+    function startMatching() {
+      if (state.avatar === "compass") partnerAvatar = "sun";
+      $("slotMe").innerHTML = svg(state.avatar);
+      $("slotThem").innerHTML = svg(partnerAvatar);
+      show("s-match");
+      var st = $("status"), sub = $("statusSub");
+      setTimeout(function () { st.textContent = "Checking the connection…"; }, T(4000));
+      setTimeout(function () { st.textContent = "A participant is available. Pairing…"; }, T(9000));
+      setTimeout(function () { st.textContent = "Exchanging profiles…"; }, T(14000));
+      setTimeout(function () {
+        st.textContent = "Paired! Sending your profile…";
+        sub.textContent = "Your profile has been sent.";
+        $("slotThem").classList.add("found");
+        $("link").classList.add("done");
+        mark("paired");
+      }, T(20000));
+      setTimeout(showPartner, T(23000));
+    }
+
+    // rating scale
+    var scale = $("scale");
+    DIMENSIONS.forEach(function (dim, i) {
+      var fs = document.createElement("fieldset");
+      var html = "<legend>" + dim + "</legend><div class=\"dots\">";
+      for (var v = 1; v <= 10; v++) {
+        html += '<label><input type="radio" name="r_' + dim.toLowerCase() + '" value="' + v + '" aria-label="' + dim + ": " + v + (v === 1 ? " (not at all)" : v === 10 ? " (extremely)" : "") + '">' + v + "</label>";
+      }
+      html += "</div>" + (i === 0 ? '<div class="ends-row"><span>not at all</span><span>extremely</span></div>' : "");
+      fs.innerHTML = html;
+      scale.appendChild(fs);
+    });
+    var ratingOrder = [];
+    scale.addEventListener("change", function (e) {
+      if (e.target && e.target.name) ratingOrder.push(e.target.name.slice(2) + "=" + e.target.value);
+      checkRate();
+    });
+    function ratings() {
+      var r = {};
+      DIMENSIONS.forEach(function (d) {
+        var c = document.querySelector('input[name="r_' + d.toLowerCase() + '"]:checked');
+        r[d.toLowerCase()] = c ? Number(c.value) : null;
+      });
+      return r;
+    }
+    function checkRate() {
+      var r = ratings();
+      var miss = DIMENSIONS.filter(function (d) { return r[d.toLowerCase()] === null; });
+      $("b-rate").disabled = miss.length > 0;
+      $("whyRate").textContent = miss.length ? "Please rate: " + miss.join(", ") + "." : "";
+    }
+    checkRate();
+
+    function showPartner() {
+      $("pBadge").innerHTML = svg(partnerAvatar);
+      $("pName").textContent = PARTNER.nick;
+      $("pText").textContent = PARTNER.text;
+      show("s-rate");
+    }
+
+    $("b-rate").addEventListener("click", function () {
+      if ($("b-rate").disabled) return;
+      mark("rating_sent");
+      show("s-done");
+      var r = ratings();
+      post({
+        type: "profile_done",
+        version: "s6-profile-1.0",
+        nickname: nick.value.trim(),
+        avatar: state.avatar,
+        about: about.value.trim(),
+        about_chars: chars(),
+        about_pasted: !!state.pasted,
+        profile_edits: state.edits,
+        partner_nick: PARTNER.nick,
+        partner_avatar: partnerAvatar,
+        rate_charming: r.charming,
+        rate_charismatic: r.charismatic,
+        rate_trustworthy: r.trustworthy,
+        rate_interesting: r.interesting,
+        rate_stimulating: r.stimulating,
+        rate_mean: Math.round((r.charming + r.charismatic + r.trustworthy + r.interesting + r.stimulating) / 5 * 100) / 100,
+        rating_clicks: ratingOrder.join(";"),
+        comment: $("comment").value.trim(),
+        times_ms: marks,
+        started: startedIso,
+        finished: new Date().toISOString(),
+        fast_mode: FAST
+      });
+    });
+
+    show("s-profile");
+  }
+
+  /* ======================================================================
+     MODE: FEEDBACK (after Cyberball)
+     ====================================================================== */
+  function runFeedback() {
+    $("partLabel").textContent = "· Part 1 results";
+    var MIN_VIEW = T(15000);
+    show("s-fload");
+    var scores = shuffle([8, 7, 9, 8, 8]);
+    var commentIndex = Math.floor(Math.random() * COMMENTS.length);
+    var partnerAvatar = q.get("pav") && ICONS[q.get("pav")] ? q.get("pav") : "compass";
+
+    setTimeout(function () {
+      if (COND === "boost") {
+        $("fBadge").innerHTML = svg(partnerAvatar);
+        $("fName").textContent = PARTNER.nick;
+        var rows = $("rows");
+        DIMENSIONS.forEach(function (d, i) {
+          var row = document.createElement("div");
+          row.className = "row";
+          row.innerHTML = '<span class="row-name">' + d + '</span><span class="row-bar"><i></i></span><span class="row-val">' + scores[i] + "/10</span>";
+          rows.appendChild(row);
+        });
+        $("fComment").textContent = "“" + COMMENTS[commentIndex] + "”";
+        $("fFrom").textContent = "Comment from " + PARTNER.nick;
+        show("s-boost");
+        // bars fill one after the other
+        Array.prototype.forEach.call(rows.querySelectorAll(".row-bar i"), function (bar, i) {
+          setTimeout(function () { bar.style.transform = "scaleX(" + scores[i] / 10 + ")"; }, 120 + i * 80);
+        });
+      } else {
+        show("s-control");
+      }
+      var shownAt = performance.now();
+      setTimeout(function () {
+        $(COND === "boost" ? "boostNote" : "controlNote").classList.remove("hidden");
+        mark("feedback_done");
+        post({
+          type: "feedback_done",
+          version: "s6-feedback-1.0",
+          cond: COND,
+          scores: COND === "boost" ? DIMENSIONS.map(function (d, i) { return d.toLowerCase() + "=" + scores[i]; }).join(";") : "",
+          score_mean: COND === "boost" ? 8 : null,
+          comment_index: COND === "boost" ? commentIndex + 1 : null,
+          view_ms: Math.round(performance.now() - shownAt),
+          times_ms: marks,
+          started: startedIso,
+          finished: new Date().toISOString(),
+          fast_mode: FAST
+        });
+      }, MIN_VIEW);
+    }, T(2500));
+  }
+
+  if (MODE === "feedback") runFeedback(); else runProfile();
+})();
+</script>
+</body>
+</html>
