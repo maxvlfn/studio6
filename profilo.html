@@ -407,6 +407,7 @@
     $("progress").style.transform = "scaleX(" + (PROGRESS[id] || 0) + ")";
     mark("show_" + id);
     window.scrollTo(0, 0);
+    try { window.parent.postMessage({ source: "s6", type: "top" }, "*"); } catch (e) {}
     var h = el.querySelector("h1");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     sendHeight();
@@ -419,7 +420,8 @@
   }
   function sendHeight() {
     requestAnimationFrame(function () {
-      var h = Math.ceil(document.documentElement.scrollHeight);
+      // body height, not scrollHeight: inside an iframe scrollHeight never shrinks below the frame
+      var h = Math.ceil(document.body.getBoundingClientRect().height);
       try { window.parent.postMessage({ source: "s6", type: "height", h: h }, "*"); } catch (e) {}
     });
   }
