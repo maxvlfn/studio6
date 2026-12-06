@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- STUDY 6 noise task. Rebuilt from Study 5 segnale.html: same siren and the same
+     safety cap on the real volume (MIN_GAIN 0.06, MAX_GAIN 0.85, symbolic scale 0-100).
+     Change from Study 5: the slider has NO starting value. Send stays disabled until the
+     participant has chosen a level, so every answer is an active choice.
+     URL: ?target=<player nickname>   ?fast=1 (testing)
+     Version 1.0 (6 Dec 2026). -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise signal</title>
+<script>(function(){ var e=false; try{ e = window.self !== window.top; }catch(x){ e = true; } if(e) document.documentElement.classList.add("embed"); })();</script>
+<style>
+  :root {
+    --page: #f5f5f7; --panel: #ffffff; --track: #e8e8ed; --line: #d2d2d7;
+    --ink: #1d1d1f; --ink-2: #6e6e73; --ink-3: #86868b;
+    --blue: #0071e3; --blue-hover: #0077ed; --blue-soft: rgba(0,113,227,0.16);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  html.embed { --page: #ffffff; --panel: #f5f5f7; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--page); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    letter-spacing: -0.011em; -webkit-font-smoothing: antialiased; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 28px; }
+  html.embed main { padding: 6px 0 10px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: enter 260ms var(--ease-out); }
+  @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.022em; line-height: 1.15; }
+  .lead { color: var(--ink-2); font-size: 17px; line-height: 1.47; margin-top: 8px; }
+  .lead strong { color: var(--ink); font-weight: 600; }
+
+  .card { background: var(--panel); border-radius: 18px; padding: 28px; margin-top: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.05); }
+  html.embed .card { box-shadow: none; }
+  .to { display: flex; align-items: center; gap: 12px; }
+  .to-dot { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-weight: 600; font-size: 17px; text-transform: uppercase; }
+  .to-label { font-size: 13px; color: var(--ink-3); }
+  .to-name { font-size: 17px; font-weight: 600; }
+
+  .level { display: flex; align-items: baseline; justify-content: space-between; margin-top: 26px; }
+  .level-label { font-size: 15px; font-weight: 600; }
+  .value { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; min-width: 3ch; text-align: right; }
+  .value.empty { color: var(--line); }
+
+  .slider { position: relative; margin-top: 16px; height: 36px; }
+  .slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; background: transparent; cursor: pointer; position: relative; z-index: 2; }
+  .slider .rail { position: absolute; left: 0; right: 0; top: 15px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; z-index: 1; }
+  .slider .rail i { display: block; height: 100%; width: 100%; background: var(--blue); transform-origin: left; transform: scaleX(var(--f, 0)); }
+  .slider input::-webkit-slider-runnable-track { height: 36px; background: transparent; }
+  .slider input::-moz-range-track { height: 36px; background: transparent; }
+  .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 4px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 0 0.5px rgba(0,0,0,0.04), 0 3px 8px rgba(0,0,0,0.15), 0 3px 1px rgba(0,0,0,0.06); transition: transform 120ms var(--ease); }
+  .slider input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 0 0.5px rgba(0,0,0,0.04), 0 3px 8px rgba(0,0,0,0.15), 0 3px 1px rgba(0,0,0,0.06); }
+  .slider input:active::-webkit-slider-thumb { transform: scale(1.08); }
+  .slider input:focus-visible { outline: none; }
+  .slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--blue-soft), 0 3px 8px rgba(0,0,0,0.15); }
+  /* no starting value: the thumb is hidden until the participant picks a level */
+  .slider.untouched input::-webkit-slider-thumb { opacity: 0; }
+  .slider.untouched input::-moz-range-thumb { opacity: 0; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .hint { font-size: 14px; color: var(--ink-2); margin-top: 14px; min-height: 20px; }
+
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 17px; font-weight: 500; border: 0; border-radius: 980px; padding: 12px 24px; cursor: pointer;
+    transition: background-color 160ms var(--ease), opacity 160ms var(--ease), transform 120ms var(--ease); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-soft); }
+  .btn-pri { background: var(--blue); color: #fff; }
+  .btn-sec { background: var(--track); color: var(--ink); display: inline-flex; align-items: center; gap: 8px; }
+  html.embed .btn-sec { background: #e3e3e8; }
+  .btn:disabled { opacity: 0.38; cursor: default; }
+  @media (hover: hover) and (pointer: fine) { .btn-pri:hover:not(:disabled) { background: var(--blue-hover); } .btn-sec:hover:not(:disabled) { background: #dcdce1; } }
+  .btn-sec svg { width: 16px; height: 16px; }
+  .bars { display: inline-flex; gap: 2px; align-items: center; height: 14px; }
+  .bars i { width: 3px; height: 4px; border-radius: 1px; background: currentColor; }
+  .playing .bars i { animation: eq 600ms var(--ease) infinite alternate; }
+  .playing .bars i:nth-child(2) { animation-delay: 120ms; } .playing .bars i:nth-child(3) { animation-delay: 240ms; }
+  @keyframes eq { from { height: 4px; } to { height: 14px; } }
+
+  .progress { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin-top: 20px; display: none; }
+  .progress i { display: block; height: 100%; width: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); transition: transform 1000ms linear; }
+  .note { font-size: 13px; color: var(--ink-3); margin-top: 18px; line-height: 1.45; }
+
+  .done-mark { width: 56px; height: 56px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; margin-bottom: 18px; }
+  .done-mark svg { width: 26px; height: 26px; }
+  @media (max-width: 560px) { h1 { font-size: 26px; } .card { padding: 22px 18px; } .value { font-size: 38px; } }
+  @media (prefers-reduced-motion: reduce) { .screen.active { animation: none; } .playing .bars i { animation: none; height: 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="screen active" id="s-main" aria-labelledby="h-main">
+    <h1 id="h-main">Send a noise signal</h1>
+    <p class="lead">You can now send a noise signal to <strong class="tname"></strong>, one of the players you played with. They will hear it through their headphones, at the volume you choose: from 0 (no noise) to 100 (very loud). You can listen to it before sending.</p>
+
+    <div class="card">
+      <div class="to">
+        <div class="to-dot" id="tinit" aria-hidden="true"></div>
+        <div><div class="to-label">Recipient</div><div class="to-name tname"></div></div>
+      </div>
+
+      <div class="level">
+        <label class="level-label" for="vol">Volume</label>
+        <div class="value empty" id="val" aria-live="polite">&ndash;</div>
+      </div>
+      <div class="slider untouched" id="sl">
+        <div class="rail"><i></i></div>
+        <input type="range" id="vol" min="0" max="100" step="1" value="50" aria-valuetext="not chosen yet">
+      </div>
+      <div class="ends"><span>0 &middot; no noise</span><span>100 &middot; very loud</span></div>
+      <p class="hint" id="hint">Click or drag on the bar to choose a volume.</p>
+
+      <div class="actions">
+        <button class="btn btn-sec" id="test" disabled><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="test-t">Listen</span></button>
+        <button class="btn btn-pri" id="send" disabled>Send signal</button>
+      </div>
+      <div class="progress" id="prog"><i></i></div>
+    </div>
+    <p class="note">The volume you hear here is kept within a safe range on your device.</p>
+  </section>
+
+  <section class="screen" id="s-done" aria-labelledby="h-done">
+    <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 id="h-done">Signal sent</h1>
+    <p class="lead">Click the Next button below to continue.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+var Q = new URLSearchParams(location.search);
+var TARGET = Q.get("target") || "the other player";
+var FAST = Q.get("fast") === "1";
+var SCALE_MAX = 100;
+function $(id){ return document.getElementById(id); }
+Array.prototype.forEach.call(document.querySelectorAll(".tname"), function(el){ el.textContent = TARGET; });
+$("tinit").textContent = TARGET.charAt(0);
+
+function post(m){ m.source = "s6"; try{ if(window.parent !== window) parent.postMessage(m, "*"); }catch(e){} }
+function sendHeight(){ post({ type: "height", h: Math.ceil(document.body.getBoundingClientRect().height) }); }
+window.addEventListener("load", sendHeight); window.addEventListener("resize", sendHeight);
+
+/* Siren: identical to Study 5 (segnale.html). The real gain is always capped. */
+var AudioManager = {
+  ctx: null, playing: false, nodes: null, MAX_GAIN: 0.85, MIN_GAIN: 0.06,
+  init: function(){ if(this.ctx) return; try{ var AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); }catch(e){} },
+  resume: function(){ if(this.ctx && this.ctx.state === "suspended"){ try{ this.ctx.resume(); }catch(e){} } },
+  gainFor: function(v){ var n = Math.min(1, Math.max(0, v / SCALE_MAX)); return this.MIN_GAIN + n * (this.MAX_GAIN - this.MIN_GAIN); },
+  startSiren: function(v){
+    if(!this.ctx || v <= 0 || this.playing) return false;
+    this.resume();
+    var ctx = this.ctx, now = ctx.currentTime;
+    var carrier = ctx.createOscillator(); carrier.type = "sawtooth"; carrier.frequency.value = 800;
+    var lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 3;
+    var lfoGain = ctx.createGain(); lfoGain.gain.value = 150; lfo.connect(lfoGain); lfoGain.connect(carrier.frequency);
+    var filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2600; filter.Q.value = 0.8;
+    var gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(this.gainFor(v), now + 0.03);
+    carrier.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    carrier.start(now); lfo.start(now);
+    this.nodes = { carrier: carrier, lfo: lfo, gain: gain }; this.playing = true; return true;
+  },
+  setLevel: function(v){
+    if(this.playing && this.nodes){ var t = this.ctx.currentTime; this.nodes.gain.gain.cancelScheduledValues(t);
+      this.nodes.gain.gain.linearRampToValueAtTime(v > 0 ? this.gainFor(v) : 0.0001, t + 0.05); }
+  },
+  stopSiren: function(){
+    if(!this.playing || !this.nodes){ this.playing = false; return; }
+    var n = this.nodes, t = this.ctx.currentTime;
+    try{ n.gain.gain.cancelScheduledValues(t); n.gain.gain.setValueAtTime(n.gain.gain.value, t);
+      n.gain.gain.linearRampToValueAtTime(0.0001, t + 0.05); n.carrier.stop(t + 0.07); n.lfo.stop(t + 0.07); }catch(e){}
+    this.nodes = null; this.playing = false;
+  }
+};
+
+var st = { touched: false, first: null, firstMs: null, previews: 0, previewValues: [], previewMs: 0, previewAt: null,
+           max: null, min: null, moves: 0, shownAt: performance.now(), sent: false, started: new Date().toISOString() };
+var vol = $("vol"), sl = $("sl"), val = $("val"), testBtn = $("test"), sendBtn = $("send");
+
+function onInput(){
+  var v = parseInt(vol.value, 10);
+  if(!st.touched){
+    st.touched = true; st.first = v; st.firstMs = Math.round(performance.now() - st.shownAt);
+    sl.classList.remove("untouched"); val.classList.remove("empty");
+    testBtn.disabled = false; sendBtn.disabled = false; $("hint").textContent = "";
+    AudioManager.init();
+  }
+  st.moves++;
+  st.max = st.max === null ? v : Math.max(st.max, v);
+  st.min = st.min === null ? v : Math.min(st.min, v);
+  val.textContent = v;
+  vol.setAttribute("aria-valuetext", String(v));
+  sl.style.setProperty("--f", v / SCALE_MAX);
+  AudioManager.setLevel(v);
+}
+vol.addEventListener("input", onInput);
+/* a click on the bar that lands exactly on the hidden starting value fires no input event */
+vol.addEventListener("pointerup", function(){ if(!st.touched) onInput(); });
+vol.addEventListener("keydown", function(e){ if(!st.touched && (e.key === "Enter" || e.key === " ")) onInput(); });
+
+function stopPreview(){
+  AudioManager.stopSiren();
+  if(st.previewAt !== null){ st.previewMs += Math.round(performance.now() - st.previewAt); st.previewAt = null; }
+  $("test-t").textContent = "Listen"; testBtn.classList.remove("playing");
+}
+testBtn.addEventListener("click", function(){
+  if(st.sent || !st.touched) return;
+  if(AudioManager.playing){ stopPreview(); return; }
+  var v = parseInt(vol.value, 10);
+  st.previews++; st.previewValues.push(v);
+  if(v === 0){ $("hint").textContent = "Volume 0: no noise will be played."; return; }
+  AudioManager.init();
+  if(AudioManager.startSiren(v)){
+    st.previewAt = performance.now(); $("test-t").textContent = "Stop"; testBtn.classList.add("playing");
+  }
+});
+
+sendBtn.addEventListener("click", function(){
+  if(st.sent || !st.touched) return;
+  st.sent = true;
+  var v = parseInt(vol.value, 10);
+  var ms = Math.round(performance.now() - st.shownAt);
+  stopPreview();
+  vol.disabled = true; testBtn.disabled = true; sendBtn.disabled = true;
+  $("hint").textContent = "Sending the signal…";
+  $("prog").style.display = "block";
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ $("prog").firstElementChild.style.transform = "scaleX(1)"; }); });
+  setTimeout(function(){
+    post({ type: "noise_done", target: TARGET, db: v, touched: 1, first_value: st.first, first_ms: st.firstMs,
+           moves: st.moves, previews: st.previews, preview_values: st.previewValues.join("|"), preview_ms: st.previewMs,
+           max_value: st.max, min_value: st.min, ms: ms, started: st.started, finished: new Date().toISOString(),
+           version: "s6-noise-1.0" });
+    $("s-main").classList.remove("active"); $("s-done").classList.add("active");
+    post({ type: "top" }); sendHeight();
+  }, FAST ? 150 : 1150);
+});
+</script>
+</body>
+</html>

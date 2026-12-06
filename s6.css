@@ -1,0 +1,102 @@
+/* =====================================================================
+   STUDY 6 - shared look (Apple-like, calm and premium)
+   Used by profilo.html, cyberball, rumore.html, figura.html.
+   Inside SoSci (iframe) the page turns white and panels turn light grey.
+   ===================================================================== */
+:root {
+  --page: #f5f5f7;
+  --panel: #ffffff;
+  --field: #ffffff;
+  --track: #e8e8ed;
+  --line: #d2d2d7;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+  --blue: #0071e3;
+  --blue-hover: #0077ed;
+  --blue-press: #006edb;
+  --blue-soft: rgba(0, 113, 227, 0.14);
+  --dark: #1d1d1f;
+  --amber: #b25f00;
+  --r-card: 18px;
+  --r-ctl: 12px;
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+}
+html.embed { --page: #ffffff; --panel: #f5f5f7; --shadow-card: none; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--page); color: var(--ink); font: 400 16px/1.47 var(--font); letter-spacing: -0.011em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+main { max-width: 860px; margin: 0 auto; padding: 28px 24px 44px; }
+html.embed main { max-width: none; margin: 0; padding: 6px 2px 24px; }
+
+/* progress */
+.steps { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-bottom: 26px; list-style: none; font-size: 13px; color: var(--ink-3); }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps li::before { content: ""; width: 22px; height: 4px; border-radius: 2px; background: var(--track); transition: background-color 240ms var(--ease); }
+.steps li.done { color: var(--ink-2); }
+.steps li.done::before { background: var(--ink-3); }
+.steps li.now { color: var(--ink); font-weight: 600; }
+.steps li.now::before { background: var(--blue); }
+
+.screen { display: none; }
+.screen.active { display: block; animation: enter 260ms var(--ease-out) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+h1 { font-size: clamp(26px, 3.2vw, 32px); line-height: 1.125; font-weight: 600; letter-spacing: -0.022em; margin-bottom: 8px; }
+h1:focus { outline: none; }
+.lead { font-size: 17px; color: var(--ink-2); max-width: 60ch; margin-bottom: 24px; }
+.body p { max-width: 64ch; }
+.body p + p { margin-top: 10px; }
+
+.field { margin-bottom: 22px; }
+.label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.hint { color: var(--ink-2); font-size: 13px; margin-bottom: 10px; }
+input[type=text], textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 11px 14px;
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+textarea { resize: vertical; line-height: 1.47; }
+input[type=text]::placeholder, textarea::placeholder { color: var(--ink-3); }
+input[type=text]:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); }
+
+/* buttons */
+.actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.btn { font: 500 16px/1 var(--font); letter-spacing: -0.01em; border: 0; cursor: pointer; padding: 13px 24px; border-radius: 980px; background: var(--blue); color: #fff; transition: background-color 160ms var(--ease), transform 120ms var(--ease), opacity 160ms var(--ease); }
+.btn:active { transform: scale(0.97); background: var(--blue-press); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-soft); }
+.btn[disabled] { opacity: 0.32; cursor: not-allowed; transform: none; }
+.btn.quiet { background: var(--track); color: var(--ink); }
+.btn.dark { background: var(--dark); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not([disabled]):hover { background: var(--blue-hover); }
+  .btn.quiet:not([disabled]):hover { background: #dedee3; }
+  .btn.dark:not([disabled]):hover { background: #333336; }
+}
+.why { font-size: 13px; color: var(--ink-2); }
+
+/* cards */
+.card { background: var(--panel); border-radius: var(--r-card); padding: 20px 24px 22px; box-shadow: var(--shadow-card); max-width: 640px; }
+.card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.badge { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: #fff; }
+.badge svg { width: 24px; height: 24px; }
+.badge.partner { background: var(--dark); }
+.card-name { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.card-sub { font-size: 13px; color: var(--ink-3); }
+.card-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.53; color: var(--ink); }
+.gap { height: 20px; }
+
+.next-hint { margin-top: 18px; font-size: 15px; font-weight: 600; color: var(--blue); }
+.next-hint.hidden { visibility: hidden; }
+.note { margin-top: 18px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
+pre.debug { margin-top: 24px; padding: 12px; background: #fff; border-radius: 10px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.active { animation: fade 160ms ease-out both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
