@@ -38,6 +38,9 @@
   .avatars label { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; color: var(--ink); transition: box-shadow 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease), transform 120ms var(--ease); }
   .avatars input { position: absolute; opacity: 0; pointer-events: none; }
   .avatars svg { width: 26px; height: 26px; }
+  svg.scene { width: 100% !important; height: 100% !important; border-radius: 50%; display: block; }
+  .avatars label, .badge, .slot { overflow: hidden; }
+  .slot { background: var(--track); }
   .avatars label:active { transform: scale(0.94); }
   .avatars label:has(input:checked) { background: var(--blue); color: #fff; box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--blue); }
   .avatars label:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--blue-soft), inset 0 0 0 1px var(--blue); }
@@ -245,20 +248,20 @@
   var T = function (ms) { return FAST ? Math.round(ms / 10) : ms; };
 
   /* ---------- drawn profile pictures (no emoji: they look different on every computer) ---------- */
-  // Study 6 profile pictures: generic sport / nature / sea / mountain images, no people (meeting 9 Dec 2026)
+  // Study 6 profile pictures: small colour illustrations of sport / nature / sea / mountain, no recognisable people (meeting 9 Dec 2026)
   var ICONS = {
-    mountain: '<path d="M2.5 19.5 9.5 7.5l3.6 6 2.4-3.7 6 9.7z"/><path d="m7.7 10.6 1.8 1.4 1.6-1.6"/>',
-    waves:    '<path d="M2.5 9c1.6 0 1.6-1.5 3.2-1.5S7.3 9 8.9 9s1.6-1.5 3.1-1.5S13.6 9 15.2 9s1.6-1.5 3.2-1.5S20 9 21.5 9"/><path d="M2.5 13.5c1.6 0 1.6-1.5 3.2-1.5s1.6 1.5 3.2 1.5 1.6-1.5 3.1-1.5 1.6 1.5 3.2 1.5 1.6-1.5 3.2-1.5 1.6 1.5 3.1 1.5"/><path d="M2.5 18c1.6 0 1.6-1.5 3.2-1.5s1.6 1.5 3.2 1.5 1.6-1.5 3.1-1.5 1.6 1.5 3.2 1.5 1.6-1.5 3.2-1.5 1.6 1.5 3.1 1.5"/>',
-    tree:     '<path d="M12 2.8 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4.2"/>',
-    sunset:   '<path d="M7.5 15a4.5 4.5 0 0 1 9 0"/><path d="M12 5.5v2.4M5.6 8.6l1.6 1.6M18.4 8.6l-1.6 1.6M3 15h2M19 15h2"/><path d="M3 18.5h18"/>',
-    bicycle:  '<circle cx="5.8" cy="15.8" r="3.6"/><circle cx="18.2" cy="15.8" r="3.6"/><path d="m5.8 15.8 4-7h5.6l2.8 7"/><path d="M9.8 8.8 8.4 5.8H6.5"/><path d="m15.4 8.8-1-2.6h2.4"/><path d="m9.8 8.8 2.6 7"/>',
-    ball:     '<circle cx="12" cy="12" r="9"/><path d="m12 7.6 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 7.6V3.2M15.4 10.1l4.1-1.4M14.1 14.1l2.6 3.6M9.9 14.1l-2.6 3.6M8.6 10.1 4.5 8.7"/>',
-    sailboat: '<path d="M11.5 3v13.5"/><path d="M11.5 4.5 5 15h6.5"/><path d="M13.5 7 18 15h-4.5"/><path d="M3.5 17.5h17l-2 3h-13z"/>',
-    racket:   '<ellipse cx="14.5" cy="9.5" rx="5.5" ry="6" transform="rotate(45 14.5 9.5)"/><path d="m10.6 13.4-6.8 6.8"/><path d="M11.5 6.5l6 6M14.5 4.5l5 5M10 9.5l4.5 4.5"/>'
+    mountain: '<rect width="64" height="64" fill="#9fd3f5"/><circle cx="48" cy="16" r="6" fill="#ffd45c"/><path d="M-2 58 22 20l12 18 8-10 24 30z" fill="#5b6b7d"/><path d="M22 20l-6 9.5 4-1.5 3 3 3.5-4.5zM42 28l-3.6 4.4 2.6-.8 2.4 2 2.2-2.6z" fill="#fff"/><rect y="52" width="64" height="12" fill="#5fa35a"/>',
+    waves:    '<rect width="64" height="64" fill="#bfe6fb"/><circle cx="20" cy="18" r="7" fill="#ffd45c"/><rect y="32" width="64" height="32" fill="#2b8fd6"/><path d="M0 38c5 0 5-3 10.7-3S16 38 21.3 38s5.4-3 10.7-3 5.3 3 10.7 3 5.3-3 10.6-3S58.7 38 64 38v4H0z" fill="#6cc3f2"/><path d="M0 49c5 0 5-3 10.7-3S16 49 21.3 49s5.4-3 10.7-3 5.3 3 10.7 3 5.3-3 10.6-3S58.7 49 64 49v4H0z" fill="#1f74b5"/>',
+    tree:     '<rect width="64" height="64" fill="#cfeedd"/><rect y="50" width="64" height="14" fill="#6aa84f"/><path d="M14 50 24 22l10 28z" fill="#2f7d4a"/><path d="M32 52 44 14l12 38z" fill="#24693c"/><rect x="42.5" y="50" width="3" height="6" fill="#7a5230"/><rect x="22.5" y="49" width="3" height="5" fill="#7a5230"/>',
+    sunset:   '<rect width="64" height="64" fill="#ffb36b"/><rect width="64" height="22" fill="#ff8a6b"/><circle cx="32" cy="40" r="12" fill="#ffe08a"/><rect y="40" width="64" height="10" fill="#3d8bd0"/><rect y="50" width="64" height="14" fill="#f2d39c"/><path d="M8 44h12M40 46h14" stroke="#9fd0f2" stroke-width="1.6" stroke-linecap="round"/>',
+    bicycle:  '<rect width="64" height="64" fill="#e9f3ff"/><rect y="46" width="64" height="18" fill="#c9d3de"/><circle cx="18" cy="44" r="9" fill="none" stroke="#2c3e50" stroke-width="2.6"/><circle cx="46" cy="44" r="9" fill="none" stroke="#2c3e50" stroke-width="2.6"/><path d="m18 44 9-15h13l6 15M27 29l-2-5h-4M40 29l-1.5-4h4M27 29l6 15" fill="none" stroke="#e4572e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 16a6 4 0 0 1 12 0z" fill="#ffc533"/>',
+    ball:     '<rect width="64" height="64" fill="#7cc46a"/><path d="M0 40h64M0 22h64" stroke="#93d382" stroke-width="7"/><circle cx="32" cy="32" r="16" fill="#fff" stroke="#2c3e50" stroke-width="1.6"/><path d="m32 24 6.2 4.5-2.4 7.3h-7.6l-2.4-7.3z" fill="#2c3e50"/><path d="M32 24v-8M38.2 28.5l7.4-2.6M35.8 35.8l4.4 6.6M28.2 35.8l-4.4 6.6M25.8 28.5l-7.4-2.6" stroke="#2c3e50" stroke-width="1.4"/>',
+    sailboat: '<rect width="64" height="64" fill="#cdeeff"/><rect y="44" width="64" height="20" fill="#2f86c9"/><path d="M31 12v30L14 42z" fill="#fff"/><path d="M34 18v24h14z" fill="#ff7a59"/><path d="M12 45h40l-5 6H17z" fill="#7a4b2a"/><path d="M31 12v32" stroke="#5a3a22" stroke-width="1.6"/>',
+    racket:   '<rect width="64" height="64" fill="#e07a4a"/><path d="M0 46h64M32 46v18" stroke="#fff" stroke-width="2"/><g transform="rotate(-35 32 30)"><ellipse cx="32" cy="22" rx="11" ry="14" fill="#f6f1e7" stroke="#1f4e79" stroke-width="3"/><path d="M26 12v20M32 8.5v27M38 12v20M22 18h20M21.5 24h21M23 30h18" stroke="#b9c2cc" stroke-width="1"/><rect x="30.5" y="36" width="3" height="16" rx="1.5" fill="#1f4e79"/></g><circle cx="49" cy="48" r="4.5" fill="#d7f04a"/>'
   };
-  var ICON_NAMES = { mountain: "Mountain", waves: "Sea", tree: "Forest", sunset: "Sunset", bicycle: "Cycling", ball: "Soccer", sailboat: "Sailing", racket: "Tennis" };
+  var ICON_NAMES = { mountain: "Mountains", waves: "Sea", tree: "Forest", sunset: "Beach at sunset", bicycle: "Cycling", ball: "Soccer", sailboat: "Sailing", racket: "Tennis" };
   function svg(name) {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>";
+    return '<svg class="scene" viewBox="0 0 64 64" aria-hidden="true">' + ICONS[name] + "</svg>";
   }
 
   /* ---------- fictitious partner (see procedure draft) ---------- */
@@ -271,7 +274,7 @@
     "You come across as someone who knows what they want. Impressive goals.",
     "Really interesting profile. You seem motivated and genuine.",
     "Your ambitions sound well thought out. I'm sure you'll get there.",
-    "You seem like a passionate and capable person. Nice profile!"
+    "You seem like a passionate and capable person. Nice!"
   ];
   var MIN_CHARS = 400;
 
@@ -443,7 +446,7 @@
       var r = ratings();
       post({
         type: "profile_done",
-        version: "s6-profile-1.3",
+        version: "s6-profile-1.4",
         nickname: nick.value.trim(),
         avatar: state.avatar,
         about: about.value.trim(),
