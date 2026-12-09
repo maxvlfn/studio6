@@ -183,7 +183,7 @@
       <div class="card-head"><div class="badge partner" id="pBadge"></div><div class="card-name" id="pName"></div></div>
       <p class="card-text" id="pText"></p>
     </div>
-    <p class="rate-title">How much do you think the person who wrote this profile is…</p>
+    <p class="rate-title">How much do you think the person who wrote this profile is… (1 = not at all, 10 = extremely)</p>
     <div class="rate-grid" id="rateGrid"></div>
     <div class="field" style="margin-top:16px">
       <label class="label" for="comment">Would you like to leave a comment? <span style="font-weight:400;color:var(--ink-2)">(optional)</span></label>
@@ -199,6 +199,7 @@
   <!-- DONE (profile mode) -->
   <section class="screen" id="s-done" aria-labelledby="h-done">
     <h1 id="h-done">Thank you, your rating has been sent</h1>
+    <p class="lead">The other participant's rating of your profile is still being processed. You will receive it at the end of the next task.</p>
     <p class="next-hint">Click the Next button below to continue.</p>
   </section>
 
@@ -244,17 +245,18 @@
   var T = function (ms) { return FAST ? Math.round(ms / 10) : ms; };
 
   /* ---------- drawn profile pictures (no emoji: they look different on every computer) ---------- */
+  // Study 6 profile pictures: generic sport / nature / sea / mountain images, no people (meeting 9 Dec 2026)
   var ICONS = {
     mountain: '<path d="M2.5 19.5 9.5 7.5l3.6 6 2.4-3.7 6 9.7z"/><path d="m7.7 10.6 1.8 1.4 1.6-1.6"/>',
-    guitar:   '<path d="m13.2 10.8 6.6-6.6"/><path d="m18.2 2.6 3.2 3.2"/><path d="M11.5 9.6c-1.6-1-3.9-.6-5.3.9-1 1-1.2 2.2-.9 3.1-1.5.4-2.6 1.9-2.6 3.6 0 2.2 1.8 4 4 4 1.7 0 3.2-1.1 3.6-2.6.9.3 2.1.1 3.1-.9 1.5-1.4 1.9-3.7.9-5.3"/><circle cx="8.6" cy="15.4" r="1.4"/>',
-    books:    '<path d="M3.5 4.5h4v15h-4z"/><path d="M9.5 4.5h4v15h-4z"/><path d="m15.2 5.6 3.4-.9 3.4 13.9-3.4.9z"/>',
-    paw:      '<ellipse cx="7" cy="9" rx="1.9" ry="2.4"/><ellipse cx="11" cy="6" rx="1.9" ry="2.4"/><ellipse cx="15.4" cy="6.6" rx="1.9" ry="2.4"/><ellipse cx="18.6" cy="10.4" rx="1.8" ry="2.2"/><path d="M12.4 11.6c-2.6 0-5.4 3.4-5.4 5.9 0 1.6 1.2 2.6 2.7 2.6 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.7-1 2.7-2.6 0-2.5-2.8-5.9-5.4-5.9z"/>',
-    compass:  '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
-    coffee:   '<path d="M4 9.5h11.5v4.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M15.5 10.5h1.7a2.4 2.4 0 0 1 0 4.8h-1.7"/><path d="M8 3.5c-.9 1 .9 2 0 3.2"/><path d="M11.5 3.5c-.9 1 .9 2 0 3.2"/>',
+    waves:    '<path d="M2.5 9c1.6 0 1.6-1.5 3.2-1.5S7.3 9 8.9 9s1.6-1.5 3.1-1.5S13.6 9 15.2 9s1.6-1.5 3.2-1.5S20 9 21.5 9"/><path d="M2.5 13.5c1.6 0 1.6-1.5 3.2-1.5s1.6 1.5 3.2 1.5 1.6-1.5 3.1-1.5 1.6 1.5 3.2 1.5 1.6-1.5 3.2-1.5 1.6 1.5 3.1 1.5"/><path d="M2.5 18c1.6 0 1.6-1.5 3.2-1.5s1.6 1.5 3.2 1.5 1.6-1.5 3.1-1.5 1.6 1.5 3.2 1.5 1.6-1.5 3.2-1.5 1.6 1.5 3.1 1.5"/>',
+    tree:     '<path d="M12 2.8 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4.2"/>',
+    sunset:   '<path d="M7.5 15a4.5 4.5 0 0 1 9 0"/><path d="M12 5.5v2.4M5.6 8.6l1.6 1.6M18.4 8.6l-1.6 1.6M3 15h2M19 15h2"/><path d="M3 18.5h18"/>',
     bicycle:  '<circle cx="5.8" cy="15.8" r="3.6"/><circle cx="18.2" cy="15.8" r="3.6"/><path d="m5.8 15.8 4-7h5.6l2.8 7"/><path d="M9.8 8.8 8.4 5.8H6.5"/><path d="m15.4 8.8-1-2.6h2.4"/><path d="m9.8 8.8 2.6 7"/>',
-    sun:      '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>'
+    ball:     '<circle cx="12" cy="12" r="9"/><path d="m12 7.6 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 7.6V3.2M15.4 10.1l4.1-1.4M14.1 14.1l2.6 3.6M9.9 14.1l-2.6 3.6M8.6 10.1 4.5 8.7"/>',
+    sailboat: '<path d="M11.5 3v13.5"/><path d="M11.5 4.5 5 15h6.5"/><path d="M13.5 7 18 15h-4.5"/><path d="M3.5 17.5h17l-2 3h-13z"/>',
+    racket:   '<ellipse cx="14.5" cy="9.5" rx="5.5" ry="6" transform="rotate(45 14.5 9.5)"/><path d="m10.6 13.4-6.8 6.8"/><path d="M11.5 6.5l6 6M14.5 4.5l5 5M10 9.5l4.5 4.5"/>'
   };
-  var ICON_NAMES = { mountain: "Mountain", guitar: "Guitar", books: "Books", paw: "Paw", compass: "Compass", coffee: "Coffee", bicycle: "Bicycle", sun: "Sun" };
+  var ICON_NAMES = { mountain: "Mountain", waves: "Sea", tree: "Forest", sunset: "Sunset", bicycle: "Cycling", ball: "Soccer", sailboat: "Sailing", racket: "Tennis" };
   function svg(name) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>";
   }
@@ -375,9 +377,9 @@
     $("b-card-ok").addEventListener("click", function () { show("s-instr"); });
     $("b-pair").addEventListener("click", function () { startMatching(); });
 
-    var partnerAvatar = "compass";
+    var partnerAvatar = "sailboat";
     function startMatching() {
-      if (state.avatar === "compass") partnerAvatar = "sun";
+      if (state.avatar === "sailboat") partnerAvatar = "tree";
       $("slotMe").innerHTML = svg(state.avatar);
       $("slotThem").innerHTML = svg(partnerAvatar);
       show("s-match");
@@ -404,7 +406,6 @@
         html += '<label><input type="radio" name="r_' + key + '" value="' + v + '" aria-label="' + dim + ": " + v + (v === 1 ? " (not at all)" : v === 10 ? " (extremely)" : "") + '">' + v + "</label>";
       }
       html += "</div>";
-      if (i === 0) html += '<div class="ends" aria-hidden="true"><span>1 = not at all</span><span>10 = extremely</span></div>';
       grid.insertAdjacentHTML("beforeend", html);
     });
     var ratingOrder = [];
@@ -442,7 +443,7 @@
       var r = ratings();
       post({
         type: "profile_done",
-        version: "s6-profile-1.2",
+        version: "s6-profile-1.3",
         nickname: nick.value.trim(),
         avatar: state.avatar,
         about: about.value.trim(),
@@ -478,7 +479,7 @@
     if (COND !== "control") show("s-fload");
     var scores = shuffle([8, 7, 9, 8, 8]);
     var commentIndex = Math.floor(Math.random() * COMMENTS.length);
-    var partnerAvatar = q.get("pav") && ICONS[q.get("pav")] ? q.get("pav") : "compass";
+    var partnerAvatar = q.get("pav") && ICONS[q.get("pav")] ? q.get("pav") : "sailboat";
 
     setTimeout(function () {
       if (COND === "boost") {
